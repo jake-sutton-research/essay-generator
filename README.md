@@ -257,6 +257,6 @@ It provides a practical foundation for investigating long-form natural language 
 
 **Jake Sutton**
 
-NLP | Computational Linguistics | Natural Language Generation
+NLP | Computational Linguistics | Digital Humanities
 
 [GitHub](https://github.com/jake-sutton-research)
