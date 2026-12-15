@@ -1,29 +1,18 @@
 # Evidence-Grounded Multi-Stage Academic Text Generation
 
-A multi-stage natural language generation system exploring how structured evidence extraction, thesis-conditioned generation, comparative evaluation and iterative refinement can support long-form academic writing.
-
-**Author:** Jake Sutton  
-**Research interests:** NLP | Computational Linguistics | Digital Humanities
-
----
+A multi-stage natural language generation system designed to produce structured academic essays through thesis-conditioned evidence extraction, analytical note generation, comparative candidate selection, and iterative document refinement.
 
 ## Overview
 
-Long-form academic writing presents several challenges for language generation systems. A model must do more than produce fluent sentences: it needs to identify relevant evidence, maintain a coherent argument, follow a defined structure, and ensure that individual sections contribute to an overarching thesis.
+This project explores how large language models can be used to support academic essay writing while maintaining a connection between generated arguments and supplied source material.
 
-This project explores a modular approach to academic text generation by decomposing the writing process into multiple stages.
+Rather than generating an entire essay in a single pass, the system separates the writing process into several stages. It first identifies relevant evidence from source documents, organises that evidence into structured analytical notes, generates and evaluates alternative section drafts, and finally refines the completed essay.
 
-Rather than generating an entire essay in a single pass, the system extracts and organises relevant source material, generates candidate sections, compares alternative outputs, and refines the completed document.
-
-The system was developed and applied to undergraduate essay questions in History and Film Studies, providing a practical setting in which to explore the relationship between structured language generation and academic writing.
+The system was developed to investigate whether a staged approach to generation and evaluation could produce coherent, evidence-grounded academic writing.
 
 ## Key Results
 
-### 5/5 essays scored within the 80–90 mark range
-
-All five essays produced using the system received marks between **80 and 90** when assessed by professors at a leading university.
-
-The essays were evaluated through blind examination: assessors were unaware of their generation method. They were marked according to the university's standard undergraduate assessment criteria.
+Five essays generated using the system were assessed by professors at a leading university.
 
 | Assessment measure | Result |
 |---|---|
@@ -34,214 +23,205 @@ The essays were evaluated through blind examination: assessors were unaware of t
 | Assessors | University professors |
 | Assessment criteria | Standard undergraduate criteria |
 
-This outcome provided a practical demonstration of the system's potential to support high-quality academic writing. It also motivated further exploration of multi-stage natural language generation, evidence-grounded text generation and iterative refinement.
+All five essays received marks between 80 and 90. The assessment was conducted blind: assessors were unaware of the essays' generation method. They were marked according to the university's standard undergraduate assessment criteria.
 
 These results represent a small practical evaluation rather than a controlled comparative study. Further investigation would be required to establish generalisability and isolate the contribution of individual system components.
 
----
-
 ## Research Question
 
-The central research question motivating the project is:
+Can a multi-stage language generation pipeline improve the quality and evidential grounding of academic essays by combining structured source analysis, thesis-conditioned generation, comparative evaluation, and iterative refinement?
 
-> Can a multi-stage, evidence-informed generation architecture support the production of coherent, well-structured academic writing?
+The project investigates three related ideas:
 
-The project investigates this through the integration of evidence extraction, section-level generation, comparative candidate evaluation and whole-document refinement.
+- **Evidence-grounded generation:** Can source material be transformed into structured analytical notes that remain relevant to a specific essay question and thesis?
+- **Comparative candidate selection:** Can generating and evaluating multiple candidate passages produce stronger sections than relying on a single generation?
+- **Iterative refinement:** Can a completed essay be improved through repeated comparative evaluation of alternative revisions?
 
 ## System Architecture
 
-The pipeline consists of three principal stages:
+The system consists of three principal stages:
+
+1. Evidence extraction and analytical note generation.
+2. Section-by-section essay generation.
+3. Whole-document refinement.
 
 ```text
-        Source Documents
-               +
-       Essay Specification
-               |
-               v
-    +------------------------+
-    |   Evidence Extraction  |
-    |                        |
-    |  essay_notetaker.py    |
-    +------------------------+
-               |
-               v
-    +------------------------+
-    |   Section Generation   |
-    |                        |
-    |   essay_writer.py      |
-    +------------------------+
-               |
-               v
-    +------------------------+
-    |  Document Refinement   |
-    |                        |
-    |   essay_refiner.py     |
-    +------------------------+
-               |
-               v
-          Final Essay
+Source Documents + Essay Question + Thesis
+                  |
+                  v
+       essay_notetaker.py
+                  |
+                  v
+       Thesis-Conditioned
+        Evidence Extraction
+                  |
+                  v
+       Structured Analytical
+               Notes
+                  |
+                  v
+        essay_writer.py
+                  |
+                  v
+       Multi-Candidate Section
+             Generation
+                  |
+                  v
+       Comparative Evaluation
+                  |
+                  v
+          Draft Essay
+                  |
+                  v
+        essay_refiner.py
+                  |
+                  v
+       Iterative Document
+             Refinement
+                  |
+                  v
+            Final Essay
 ```
 
 ### 1. Thesis-Conditioned Evidence Extraction
 
 **Implementation:** `essay_notetaker.py`
 
-The first stage processes source documents and identifies information relevant to the essay's central thesis and individual section objectives.
+The first stage processes supplied source documents and identifies material relevant to the essay's central argument.
 
-The system uses overlapping text windows to process source material in manageable chunks. Rather than relying exclusively on generic summarisation, it evaluates the usefulness of passages in relation to the essay's specific requirements.
+Rather than treating source documents as collections of information to summarise indiscriminately, the system evaluates passages in relation to the essay question, thesis, and intended argumentative structure.
 
-Extracted information is organised into structured notes, which can include:
+Key features include:
 
-- Relevant quotations and supporting passages.
-- Context surrounding the extracted evidence.
-- Explanations of relevance to the essay.
-- Evidence categories, such as supporting arguments, counterarguments, definitions, and theoretical context.
-- Importance or usefulness scores.
+- Token-aware text chunking using `tiktoken`.
+- Overlapping sliding windows to preserve context across document sections.
+- Contextual relevance assessment against the essay's thesis and objectives.
+- Confidence-based filtering of extracted material.
+- Merging and organisation of overlapping results.
+- Structured analytical note extraction.
 
-Structured extraction helps separate the process of gathering evidence from the subsequent process of generating prose.
+Extracted notes contain information such as:
+
+- Relevant quotations.
+- Context surrounding the evidence.
+- Explanations of its potential usefulness.
+- Analytical categories.
+- Importance scores.
+
+Notes are organised into categories including supporting arguments, counterarguments, definitions, complications, theoretical frameworks, and background information.
+
+Structured outputs are validated against an expected JSON format, with retry handling for malformed responses.
+
+This stage aims to create an intermediate representation of the source material that can be used during subsequent essay generation.
 
 ### 2. Multi-Candidate Section Generation
 
 **Implementation:** `essay_writer.py`
 
-The second stage generates individual essay sections using the structured evidence extracted previously.
+The second stage generates the essay section by section.
 
-Each section is informed by its intended purpose, the overarching thesis, relevant notes, and the essay's structural requirements.
+For each section, the system retrieves relevant analytical notes and uses them alongside the section's objectives and the essay's broader argument.
 
-Instead of accepting the first generated response, the system can produce multiple candidate versions of a section.
+Instead of accepting the first generated passage, the system produces multiple candidate drafts and compares them.
 
-These candidates are evaluated comparatively using language-model judgements. Pairwise comparisons identify stronger alternatives, with repeated evaluations intended to reduce dependence on a single comparison.
+The selection process uses repeated pairwise comparisons, in which an evaluator judges competing candidates and the results are used to identify a preferred version.
 
-The selected section is incorporated into the developing essay. Previously generated material can also provide context for subsequent sections, helping maintain continuity across the document.
+The system also maintains the accumulated essay context. Previously generated sections inform subsequent generation, helping later passages remain connected to the developing argument.
+
+This approach is intended to support:
+
+- Consistency with the central thesis.
+- Relevance to the section's purpose.
+- Integration of source evidence.
+- Continuity between sections.
+- More deliberate selection between alternative formulations.
 
 ### 3. Iterative Document Refinement
 
 **Implementation:** `essay_refiner.py`
 
-After the individual sections have been assembled, the system performs a further refinement stage.
+Once the initial essay has been assembled, the system performs a further refinement stage.
 
-Multiple alternative versions of the document can be generated and compared. The evaluation process considers the alternatives as complete documents rather than treating each section independently.
+Rather than making isolated edits to individual sentences, the refiner evaluates alternative versions of the document as a whole.
 
-The refinement stage is intended to improve qualities such as:
+It generates competing revisions and uses pairwise comparative evaluation to select preferred versions.
 
-- Overall coherence and consistency.
-- Argumentative progression.
-- Clarity and readability.
-- Structural organisation.
-- Redundancy and repetition.
-- Alignment with the original essay requirements.
+The comparison process also considers reversed candidate ordering, helping to investigate and reduce the influence of presentation order on evaluator decisions.
 
-The final document is selected through comparative evaluation rather than relying solely on a single generated revision.
-
----
+This stage is designed to improve the coherence and consistency of the completed essay beyond what can be achieved through section-level generation alone.
 
 ## Technical Implementation
 
-The project is organised into separate modules, each responsible for a distinct part of the generation process.
+The project combines several techniques for managing language-model-based generation:
 
-| File | Responsibility |
+| Component | Purpose |
 |---|---|
-| `essay_notetaker.py` | Source processing and structured evidence extraction |
-| `essay_writer.py` | Section-level generation and candidate comparison |
-| `essay_refiner.py` | Whole-document generation and refinement |
-| `text_cleaner.py` | Text cleaning and preprocessing |
-| `dump_notes.py` | Note inspection and output utilities |
-| `essay_structure.yml` | Essay structure and section configuration |
-| `config.yml` | Project configuration |
+| Token-aware chunking | Processes long source documents within model context limits |
+| Overlapping windows | Preserves context between adjacent text segments |
+| Contextual relevance assessment | Identifies evidence relevant to the essay's thesis |
+| Structured JSON extraction | Represents source material as reusable analytical notes |
+| Multi-candidate generation | Produces alternative section drafts |
+| Pairwise comparative evaluation | Selects between competing generated passages |
+| Accumulated essay context | Conditions later sections on previously generated content |
+| Iterative refinement | Evaluates alternative versions of the completed essay |
 
-The implementation explores several techniques relevant to NLP and language-model orchestration:
+The implementation uses Python to orchestrate the different stages of the pipeline, with configuration files and prompt templates controlling aspects of the generation process.
 
-- Token-aware text chunking.
-- Overlapping sliding-window processing.
-- Context-sensitive evidence relevance assessment.
-- Structured information extraction.
-- JSON-based outputs and validation.
-- Multi-candidate text generation.
-- Pairwise language-model evaluation.
-- Iterative document refinement.
-- Modular, configuration-driven processing.
+The system is designed around separate modules for evidence extraction, writing, refinement, and text processing.
 
 ## Research Motivation
 
-A key motivation behind this project is the distinction between generating locally fluent text and producing a coherent long-form argument.
+A central challenge in academic text generation is producing writing that does more than sound plausible.
 
-A single generation step may produce convincing paragraphs while struggling to maintain consistency across an entire essay. Separating evidence extraction, section generation, and document refinement provides an opportunity to investigate whether a more structured generation process can address some of these limitations.
+An essay must engage with a specific question, develop a sustained argument, interpret evidence, acknowledge alternative perspectives, and maintain coherence across its sections.
 
-The architecture also raises interesting questions about the use of language models as evaluators:
+Single-pass generation can produce fluent prose, but fluency alone does not guarantee that the resulting essay is analytically convincing or sufficiently grounded in its sources.
 
-- Are comparative judgements more reliable when candidates are evaluated multiple times?
-- Does reversing candidate order reduce positional bias?
-- Does selecting from multiple candidate generations improve writing quality?
-- Does providing structured evidence improve factual grounding?
-- Does whole-document refinement improve coherence beyond section-level optimisation?
+This project explores an alternative approach: decomposing academic writing into a sequence of connected processes, each with a distinct role in constructing and evaluating the final document.
 
-These questions provide a foundation for more systematic experimental evaluation.
+The underlying motivation is to investigate how language models can support more structured forms of long-form generation, particularly where argumentation and evidence use are central to the task.
 
 ## Limitations and Future Work
 
-The current implementation is a prototype and should not be interpreted as a validated benchmark for academic writing quality.
+The project provides a practical implementation of multi-stage academic text generation, but several limitations remain.
 
-Several limitations and opportunities for further research have been identified.
+### Evaluation scale
 
-**Evaluation reliability**
+The initial assessment involved five essays. Although all five received marks between 80 and 90, this is a limited sample and does not establish that the system will perform similarly across different subjects, essay questions, or assessment contexts.
 
-Language-model-based evaluation can introduce inconsistencies, positional bias, and sensitivity to prompt wording. The selection process would benefit from more systematic validation.
+### Lack of controlled comparison
 
-**Evidence fidelity**
+The assessment did not isolate the contribution of individual pipeline components. It therefore cannot establish whether the results were attributable to evidence extraction, multi-candidate generation, comparative evaluation, iterative refinement, or their combination.
 
-Extracted evidence and generated claims need to be evaluated against their original sources. Fluency alone does not establish factual accuracy or appropriate use of evidence.
+### Evaluator reliability
 
-**Comparative evaluation**
+Pairwise LLM evaluation introduces potential limitations, including positional bias, inconsistent judgements, and sensitivity to prompt wording. Repeated comparisons and reversed candidate ordering offer partial safeguards but do not eliminate these issues.
 
-A useful next step would be to compare the multi-stage architecture against a conventional single-pass generation baseline under controlled conditions.
+### Subject specialisation
 
-**Human evaluation**
+The project was initially developed around particular academic essay tasks, with prompts and assessment assumptions informed by History and Film Studies. Its applicability to other disciplines requires further investigation.
 
-The five assessed essays provide an encouraging initial result. A larger evaluation involving independent assessors, more essay questions and controlled comparisons would provide stronger evidence of the system's effectiveness.
+### Proposed experimental work
 
-**Generalisability**
+Future work could include:
 
-The original implementation was developed around a particular academic writing context. Further work could investigate its applicability to other disciplines, essay formats, and research tasks.
+- Comparing the complete pipeline against single-pass essay generation.
+- Evaluating the contribution of each individual pipeline stage.
+- Measuring evidence fidelity and citation accuracy.
+- Assessing thesis adherence and argumentative coherence.
+- Investigating the consistency of pairwise LLM evaluation.
+- Testing performance across a wider range of academic disciplines.
+- Conducting larger-scale blind assessments with independent human evaluators.
 
-**Efficiency**
-
-Generating and comparing multiple candidates introduces additional computational cost. Future iterations could explore more efficient candidate selection and evaluation strategies.
-
-## Potential Experimental Framework
-
-A future evaluation could investigate the contribution of each stage independently.
-
-| Experiment | Comparison |
-|---|---|
-| Generation strategy | Single-pass generation vs. multi-stage generation |
-| Evidence extraction | Generation with vs. without structured evidence |
-| Candidate selection | Single candidate vs. comparative selection |
-| Evaluation strategy | Single judgement vs. repeated comparisons |
-| Refinement | Section-level generation vs. whole-document refinement |
-
-Possible evaluation dimensions include:
-
-- Argumentative coherence.
-- Evidence relevance and fidelity.
-- Thesis adherence.
-- Structural consistency.
-- Redundancy.
-- Linguistic quality.
-- Human-assessed writing quality.
-
-No controlled performance improvement is claimed at this stage.
-
----
+A more systematic evaluation would help establish which aspects of the architecture contribute most meaningfully to the quality of generated academic writing.
 
 ## Repository Structure
 
 ```text
 essay-generator/
-│
 ├── cleaned_texts/
 ├── prompts/
 ├── raw_texts/
-│
 ├── config.yml
 ├── dump_notes.py
 ├── essay_intro.txt
@@ -255,50 +235,36 @@ essay-generator/
 ├── final_essay_edited.txt
 ├── notes_output.json
 ├── text_cleaner.py
-│
 └── README.md
 ```
 
 ## Running the Project
 
-The project is an experimental codebase. Before running it:
+The system is configured through its YAML configuration files and prompt templates.
+
+To run the project:
 
 1. Clone the repository.
-2. Install the dependencies required by the implementation.
-3. Configure the language-model API credentials and settings.
-4. Add the source documents and essay specification.
-5. Run the relevant processing scripts in pipeline order.
+2. Install the required Python dependencies.
+3. Configure the relevant language-model API credentials.
+4. Review the essay question, thesis, source documents, and essay structure.
+5. Adjust the configuration and prompts as required.
+6. Run the evidence extraction, essay generation, and refinement stages.
 
-```bash
-git clone https://github.com/jake-sutton-research/essay-generator.git
-
-cd essay-generator
-```
-
-Further setup instructions and dependency documentation can be added as the project is refactored into a reproducible release.
+The exact execution requirements depend on the configuration and API dependencies used by the project.
 
 ## Project Significance
 
-This project explores how complex language-generation tasks can be decomposed into smaller, specialised stages.
+This project explores the design of a structured generation pipeline for long-form academic writing.
 
-Its central approach integrates:
+Its central contribution is the integration of thesis-conditioned evidence extraction, structured analytical representations, multi-candidate generation, comparative selection, and document-level refinement into a single workflow.
 
-1. Thesis-conditioned evidence extraction.
-2. Structured representation of source material.
-3. Multi-candidate section generation.
-4. Comparative language-model evaluation.
-5. Iterative whole-document refinement.
+Rather than treating essay generation as a single prompt-response interaction, it approaches writing as a staged process involving evidence selection, argument development, candidate evaluation, and revision.
 
-The blind academic assessment of five generated essays, all receiving marks between 80 and 90 across History and Film Studies, provides a particularly interesting practical motivation for further research.
-
-The project offers a foundation for investigating long-form natural language generation, evidence-grounded writing, and the reliability of language models as evaluators.
-
----
+The project provides a foundation for further investigation into evidence-grounded natural language generation, long-form text evaluation, and the use of language models in academic writing.
 
 ## Author
 
 **Jake Sutton**
 
 NLP | Computational Linguistics | Digital Humanities
-
-[GitHub](https://github.com/jake-sutton-research)
